@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#EAF4FD">
+<title>관용 표현</title>
+<meta name="description" content="속담 · 관용구 · 고사성어 100개를 꽃을 피우며 배워요">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=__V__">
+<script>try{var f=+localStorage.getItem('idiom2_fs');if(f===2||f===3)document.documentElement.className='fs'+f;}catch(e){}</script>
+</head>
+<body>
+<div id="app">
+
+  <!-- ═══ 첫 화면: 들어가기 ═══ -->
+  <section id="view-login" class="view">
+    <div class="bar">
+      <a class="chip" id="hub-1" href="#"><span id="ic-home-1"></span>국어 공부방</a>
+      <button class="chip" id="btn-set-1" aria-label="글자 크기와 설정"><span id="ic-gear-1"></span>설정</button>
+    </div>
+    <div class="hero">
+      <div class="hero-art" id="hero-art"></div>
+      <h1>관용 표현</h1>
+      <p class="sub">속담 · 관용구 · 고사성어</p>
+    </div>
+
+    <!-- 다시 온 사람 -->
+    <div class="card" id="login-back">
+      <p class="back-name" id="back-name"></p>
+      <button class="btn" id="btn-continue">이어서 하기</button>
+      <button class="btn text" id="btn-other">다른 사람이에요</button>
+    </div>
+
+    <!-- 처음이거나 다른 사람 -->
+    <div class="card" id="login-form">
+      <label class="field" for="in-nick">별명</label>
+      <input class="input" type="text" id="in-nick" maxlength="10" placeholder="예: 민들레" autocomplete="off" enterkeyhint="next">
+      <label class="field" for="in-pin">비밀 숫자 4자리</label>
+      <input class="input pin" type="text" id="in-pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="○○○○" autocomplete="off" enterkeyhint="go">
+      <p class="note">진짜 이름 말고 별명을 써 주세요. 별명과 숫자가 같으면 어느 기기에서든 내 정원이 따라와요.</p>
+      <button class="btn" id="btn-enter">들어가기</button>
+      <p class="msg" id="login-msg" role="status"></p>
+    </div>
+  </section>
+
+  <!-- ═══ 정원: 미션 고르기 ═══ -->
+  <section id="view-garden" class="view">
+    <div class="bar">
+      <a class="chip" id="hub-2" href="#"><span id="ic-home-2"></span>국어 공부방</a>
+      <button class="chip" id="btn-set-2" aria-label="설정"><span id="ic-gear-2"></span><span id="g-nick"></span></button>
+    </div>
+    <div class="g-head">
+      <div class="g-rainbow hidden" id="g-rainbow"></div>
+      <div class="g-sun hidden" id="g-sun"></div>
+      <h2>나의 표현 정원</h2>
+      <p class="g-count" id="g-count"></p>
+    </div>
+    <div class="tiles" id="tiles"></div>
+    <div class="review-wrap">
+      <button class="btn soft hidden" id="btn-review">다시 만나는 표현 <b id="review-n"></b></button>
+    </div>
+  </section>
+
+  <!-- ═══ 풀기 ═══ -->
+  <section id="view-quiz" class="view">
+    <div class="bar">
+      <button class="chip" id="btn-prev"><span id="ic-back"></span>이전</button>
+      <span class="bar-title" id="q-mission"></span>
+      <button class="chip" id="btn-garden"><span id="ic-flower"></span>정원</button>
+    </div>
+    <div class="petals" id="petals" aria-hidden="true"></div>
+    <p class="q-kind"><b id="q-cat"></b><span id="q-ask"></span></p>
+    <div class="q-text" id="q-text"></div>
+    <div class="opts" id="opts"></div>
+  </section>
+
+  <!-- ═══ 결과 ═══ -->
+  <section id="view-result" class="view">
+    <div class="result">
+      <div class="r-say" id="r-say"></div>
+      <div class="r-art" id="r-art"></div>
+      <h2 class="r-title" id="r-title"></h2>
+      <p class="r-score" id="r-score"></p>
+      <p class="r-msg" id="r-msg"></p>
+      <button class="btn hidden" id="btn-r-review">틀린 표현 다시 만나기 <b id="r-review-n"></b></button>
+      <button class="btn" id="btn-r-garden">정원으로</button>
+      <button class="btn text" id="btn-r-again">한 번 더 풀기</button>
+    </div>
+  </section>
+</div>
+
+<!-- 설명 카드(답을 고르면 아래에서 올라옴) -->
+<div class="sheet hidden" id="sheet">
+  <div class="sheet-in" id="sheet-in">
+    <div class="sh-head">
+      <div class="sh-face" id="sh-face"></div>
+      <div>
+        <div class="sh-say" id="sh-say"></div>
+        <div class="sh-word" id="sh-word"></div>
+      </div>
+    </div>
+    <p class="sh-d" id="sh-d"></p>
+    <p class="sh-ex" id="sh-ex"></p>
+    <p class="sh-more hidden" id="sh-mine"></p>
+    <p class="sh-more hidden" id="sh-sim"></p>
+    <button class="btn" id="btn-next">다음</button>
+  </div>
+</div>
+
+<!-- 알림 창 -->
+<div class="modal hidden" id="modal" role="dialog" aria-modal="true">
+  <div class="modal-in">
+    <div class="modal-art hidden" id="modal-art"></div>
+    <p class="modal-title" id="modal-title"></p>
+    <p class="modal-msg" id="modal-msg"></p>
+    <button class="btn" id="modal-yes"></button>
+    <button class="btn soft" id="modal-no"></button>
+  </div>
+</div>
+
+<!-- 설정 창 -->
+<div class="modal hidden" id="set" role="dialog" aria-modal="true">
+  <div class="modal-in">
+    <p class="modal-title" style="margin-bottom:14px">설정</p>
+    <div class="set-row">
+      <span>글자 크기</span>
+      <div class="fs-pick" id="fs-pick">
+        <button data-fs="1" aria-label="보통">가</button>
+        <button data-fs="2" aria-label="크게">가</button>
+        <button data-fs="3" aria-label="아주 크게">가</button>
+      </div>
+    </div>
+    <div class="set-row" id="set-me">
+      <span id="set-nick"></span>
+      <p class="set-sync" id="set-sync"></p>
+    </div>
+    <button class="btn soft" id="set-switch">다른 사람으로 들어가기</button>
+    <button class="btn" id="set-close">닫기</button>
+    <p class="ver">관용 표현 v2.0 · <span id="ver"></span></p>
+  </div>
+</div>
+
+<div class="toast hidden" id="toast" role="status"></div>
+
+<script>window.APP_V='__V__';</script>
+<script src="js/config.js?v=__V__"></script>
+<script src="js/data.js?v=__V__"></script>
+<script src="js/art.js?v=__V__"></script>
+<script src="js/app.js?v=__V__"></script>
+</body>
+</html>
