@@ -1,11 +1,14 @@
 // 관용 표현 — 표현 그림 카드(직접 그린 SVG). 말 그대로의 모습을 그려 기억의 고리로 씁니다.
 // 꽃 친구와 같은 얼굴(점 눈 + 분홍 볼 + 작은 웃음)·같은 색을 씁니다.
-// 그림이 아직 없는 표현은 앱이 그 미션의 꽃 친구를 대신 보여 줍니다.
+// 100개 모두 그림이 있습니다. (그림이 없는 번호가 생기면 앱이 그 미션의 꽃 친구를 대신 보여 줍니다.)
 (function () {
   var F = window.Art.face;
   var INK = '#2E2A35', SKIN = '#FFE1C9', HAIR = '#5B4636', HAIR2 = '#8A5A3C', GR = '#7CCB8F', GR2 = '#5DB27A', BL = '#8FD0F5', WATER = '#BFE3F7',
     RED = '#F26B6B', BR = '#B98A5E', OR = '#FFB85C', GY = '#C9CED6', YE = '#FFD45C', PK = '#F7B6C8', PU = '#C5A1F0';
-  var BG = { pink: '#FFE9F0', yellow: '#FFF2C4', blue: '#E4F1FD', green: '#DDF3E2', purple: '#EEE3FB', peach: '#FFE9DC' };
+  var BG = { pink: '#FFE9F0', yellow: '#FFF2C4', blue: '#E4F1FD', green: '#DDF3E2', purple: '#EEE3FB', peach: '#FFE9DC', deep: '#CFE0F5' };
+  var OR2 = '#FFC978';
+  var HP = 'M-18 -3 Q-19 -21 0 -21 Q19 -21 18 -3 Q9 -13 0 -12 Q-9 -13 -18 -3Z'; // 머리카락
+  var BD = 'M-17 44 Q-19 18 0 16 Q19 18 17 44Z'; // 몸
 
   // ── 그리기 도구 ──
   function g(x, y, s, inner, rot) { return '<g transform="translate(' + x + ' ' + y + ')' + (rot ? ' rotate(' + rot + ')' : '') + ' scale(' + s + ')">' + inner + '</g>'; }
@@ -109,6 +112,19 @@
     return P('M-14 -12 Q-16 -22 -6 -22 Q0 -20 6 -22 Q16 -22 14 -12 Q14 0 9 14 Q6 18 4 8 Q2 2 0 2 Q-2 2 -4 8 Q-6 18 -9 14 Q-14 0 -14 -12Z', '#fff') + g(0, -10, 0.85, face(mood, 0, 0));
   }
   function waves(y, c) { return L('M-4 ' + y + ' q8 -6 16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0', c || '#fff', 3); }
+
+  function hand(col) { col = col || SKIN; return E(-9, -3, 4, 7, col, -35) + R(-8, -10, 16, 20, 7, col); }
+  function cloud(col) { return C(-12, 2, 9, col) + C(0, -4, 12, col) + C(13, 2, 9, col) + R(-12, 2, 25, 9, 4.5, col); }
+  function candy(col) { return P('M-8 0 l-10 -7 v14Z M8 0 l10 -7 v14Z', col) + C(0, 0, 9, col) + L('M-4 -3 q4 -3 7 1 q-2 5 -6 3', '#fff', 1.8); }
+  function bird(col) { // 왼쪽을 보는 새
+    return L('M-3 10 v6 M4 10 v6', OR, 2) + P('M10 0 L23 -6 L21 7Z', col) + E(0, 0, 13, 11, col) + E(4, 2, 6.5, 4.5, '#fff') + P('M-12 -3 L-20 0 L-12 3Z', OR) + C(-6, -3, 2.2, INK) + E(-7, 3, 2.6, 1.8, '#FF8FA3');
+  }
+  function horse(col, fat, run) { // 왼쪽을 보는 말
+    return L(run ? 'M-16 12 l-12 16 M-6 16 l-9 18 M12 16 l10 16 M20 12 l14 12' : 'M-14 14 v22 M-4 16 v20 M10 16 v20 M18 14 v22', col, 6)
+      + P('M24 -4 Q42 0 36 22 Q30 8 22 6Z', HAIR) + E(2, 6, fat ? 28 : 24, fat ? 19 : 14, col) + P('M-20 4 L-30 -22 L-14 -20 L-6 -2Z', col)
+      + E(-32, -22, 13, 9, col, -20) + P('M-27 -31 l3 -9 l5 8Z', col) + P('M-22 -29 Q-9 -24 -7 -3 L-14 -6 Q-16 -18 -25 -23Z', HAIR)
+      + C(-35, -25, 2.2, INK) + E(-30, -18, 3, 2, '#FF8FA3') + C(-42, -18, 1.2, INK);
+  }
 
   // ── 표현 번호 → 그림 ──
   var D = {
@@ -300,6 +316,218 @@
     50: ['yellow', function () { // 서당 개 삼 년이면 풍월을 읊는다
       return g(54, 66, 1.4, dog('#E9C39B', BR, 'happy')) + R(43, 22, 22, 18, 4, INK) + E(54, 40, 28, 5.500, INK)
         + P('M30 100 L54 94 L78 100 L78 114 L54 108 L30 114Z', '#fff') + L('M54 94 v14', '#D6E2EF', 2) + note(98, 46) + note(106, 70);
+    }],
+    51: ['blue', function () { // 발이 넓다
+      return E(60, 70, 40, 24, SKIN) + C(25, 49, 8, SKIN) + C(42, 39, 8.5, SKIN) + C(60, 35, 8, SKIN) + C(77, 39, 7, SKIN) + C(92, 49, 6, SKIN)
+        + g(60, 68, 1.3, face('happy', 0, 0)) + arrow(60, 106, 110, 106) + arrow(60, 106, 10, 106);
+    }],
+    52: ['blue', function () { // 코가 납작해지다
+      return g(60, 62, 2.1, C(0, 0, 18, SKIN) + P(HP, HAIR) + EY(0, -3, 8) + CK(0, 3, 13) + E(0, 4, 7, 2.2, '#F2A77C') + L('M-4 11 q4 -3 8 0', INK, 2)) + drop(104, 40, 1.2);
+    }],
+    53: ['yellow', function () { // 눈이 높다
+      return g(60, 66, 2, C(0, 0, 18, SKIN) + P(HP, HAIR2) + C(-7, -7, 3.4, '#fff') + C(7, -7, 3.4, '#fff') + C(-7, -8, 1.8, INK) + C(7, -8, 1.8, INK) + CK(0, 5, 12) + L('M-3 10 h6', INK, 2))
+        + arrow(12, 76, 12, 42) + arrow(108, 76, 108, 42) + spark(60, 13, 1.2);
+    }],
+    54: ['green', function () { // 입이 짧다
+      return g(60, 42, 1.5, C(0, 0, 18, SKIN) + P(HP, HAIR) + EY(0, -2) + CK(0, 4) + C(0, 9, 1.6, INK))
+        + g(60, 94, 1.5, bowl(BL, '#fff') + E(0, -3, 15, 8, '#fff')) + L('M98 70 L86 100 M105 72 L93 102', BR, 3);
+    }],
+    55: ['purple', function () { // 귀가 얇다
+      return g(60, 70, 1.7, E(-21, 0, 8, 12, '#FFF1E6') + E(21, 0, 8, 12, '#FFF1E6') + L('M-23 -5 q-3 5 0 10 M23 -5 q3 5 0 10', '#F2B48F', 1.5) + C(0, 0, 18, SKIN) + P(HP, HAIR) + face('open', 0, 3))
+        + g(20, 20, 1, bubble(30, 20, '#fff', 1)) + T(20, 25, '~~', 14, '#5F6C80') + g(100, 20, 1, bubble(30, 20, '#fff', -1)) + T(100, 25, '~~', 14, '#5F6C80');
+    }],
+    56: ['blue', function () { // 손을 씻다
+      return R(90, 8, 12, 22, 3, '#8D9AAD') + L('M96 20 H66 Q56 20 56 30 V36', '#9AA7B8', 9) + L('M56 44 V70', BL, 6)
+        + g(44, 86, 1.3, hand(), 25) + g(70, 86, 1.3, flip(hand()), -25)
+        + C(30, 66, 5, '#fff') + C(86, 64, 6, '#fff') + C(94, 78, 3.5, '#fff') + C(22, 82, 3.5, '#fff') + C(57, 76, 5, '#fff') + drop(40, 110, 0.9) + drop(76, 112, 0.9) + spark(104, 48, 1);
+    }],
+    57: ['green', function () { // 발을 벗고 나서다
+      return L('M64 84 L52 102 M78 84 L88 100', SKIN, 6) + E(47, 105, 8, 4.5, SKIN) + E(93, 103, 8, 4.5, SKIN) + L('M84 72 L100 56', SKIN, 6) + C(101, 54, 5, SKIN)
+        + g(70, 48, 0.9, per(OR, HAIR, 'happy')) + g(14, 104, 1, P('M-9 4 v-9 h8 q10 2 10 9Z', RED)) + g(32, 106, 1, P('M-9 4 v-9 h8 q10 2 10 9Z', RED))
+        + L('M30 46 h14 M24 58 h18 M32 70 h12', '#9AA7B8', 3);
+    }],
+    58: ['yellow', function () { // 고개를 갸우뚱하다
+      return g(54, 68, 1.25, P(BD, GR) + g(5, -1, 1, head(HAIR, 'open'), 22)) + T(100, 42, '?', 32, '#5F6C80');
+    }],
+    59: ['pink', function () { // 눈을 감아 주다
+      return g(40, 56, 1.15, per(BL, HAIR, 'sleep')) + g(92, 70, 0.62, per(YE, HAIR2, 'oh'))
+        + P('M76 112 l3 -11 l9 4 l-2 7Z', BL) + P('M94 112 l2 -9 l11 2 l-2 7Z', BL) + P('M86 106 l5 -3 l2 5Z', BL) + drop(108, 60, 0.8);
+    }],
+    60: ['yellow', function () { // 배가 아프다
+      return g(40, 50, 1.1, per(GR, HAIR, 'yuck')) + op(0.8, C(40, 90, 9, '#F58A7A')) + L('M26 84 l-8 -3 M24 92 h-9 M54 84 l8 -3 M56 92 h9', RED, 2.5)
+        + g(92, 72, 0.7, per(PK, HAIR2, 'happy')) + R(82, 28, 20, 16, 3, RED) + R(90, 28, 4, 16, 0, YE) + L('M92 28 q-8 -10 -10 -2 q4 4 10 2 q8 -10 10 -2 q-4 4 -10 2', YE, 2.5) + spark(110, 22, 0.9);
+    }],
+    61: ['purple', function () { // 어깨가 무겁다
+      return g(60, 64, 1, per(BL, HAIR, 'soft')) + E(30, 88, 17, 13, '#9AA7B8') + E(90, 88, 17, 13, '#9AA7B8') + E(26, 83, 5, 3, '#B8C2CF') + E(86, 83, 5, 3, '#B8C2CF')
+        + drop(88, 52, 0.9) + L('M30 58 v10 M90 60 v8 M20 64 v6 M100 64 v6', '#5F6C80', 2.5);
+    }],
+    62: ['green', function () { // 입을 맞추다
+      return g(32, 82, 0.8, per(OR, HAIR, 'open')) + g(88, 82, 0.8, per(PU, HAIR2, 'open'))
+        + g(34, 32, 1, bubble(40, 26, '#fff', -1)) + T(34, 38, '네!', 16) + g(86, 32, 1, bubble(40, 26, '#fff', 1)) + T(86, 38, '네!', 16) + T(60, 38, '=', 18, '#5F6C80');
+    }],
+    63: ['pink', function () { // 콧대가 높다
+      return g(48, 70, 1.4, P(BD, PU) + g(0, 0, 1, head(HAIR, 'sleep') + P('M15 1 L42 -5 L15 9Z', '#F7C3A0'), -22)) + spark(110, 30, 1.1) + spark(20, 28, 0.9);
+    }],
+    64: ['blue', function () { // 가슴이 찡하다
+      return g(60, 46, 1.25, per('#fff', HAIR, 'soft')) + g(60, 90, 1.5, heart()) + L('M38 82 l-8 -4 M36 92 h-9 M82 82 l8 -4 M84 92 h9', '#F06A8C', 2.5) + drop(50, 59, 0.7) + drop(70, 59, 0.7);
+    }],
+    65: ['peach', function () { // 국수를 먹다
+      return g(60, 78, 2.1, bowl('#fff', '#FFF3DC')) + L('M34 78 q5 -7 10 0 t10 0 t10 0 t10 0 t10 0', '#F2D58A', 3.5) + L('M40 83 q5 -6 10 0 t10 0 t10 0 t10 0', '#F2D58A', 3)
+        + L('M70 48 q-7 12 -2 30 M76 50 q7 12 0 28 M73 48 v30', '#F2D58A', 3.5) + L('M98 12 L68 54 M106 16 L74 56', BR, 3.5)
+        + F(60, 98, 'happy') + g(24, 32, 1.1, heart()) + g(42, 18, 0.7, heart(PK));
+    }],
+    66: ['purple', function () { // 눈독을 들이다
+      return g(32, 70, 1.1, P(BD, GR) + C(0, 0, 18, SKIN) + P(HP, HAIR) + spark(-7, 1, 0.75) + spark(7, 1, 0.75) + CK(0, 7) + E(0, 10, 3, 2.5, INK))
+        + L('M54 70 L72 70', OR, 3, '0.1 6') + L('M82 62 q10 -18 20 0', BR, 3.5) + R(76, 60, 32, 26, 6, RED) + R(88, 68, 8, 6, 2, YE) + spark(112, 48, 1.1) + spark(72, 46, 0.8);
+    }],
+    67: ['yellow', function () { // 발목을 잡다
+      return R(56, 0, 26, 60, 0, '#8FB7E8') + R(62, 58, 14, 28, 0, SKIN) + P('M56 84 h28 q18 0 18 14 h-46Z', RED)
+        + L('M0 100 L44 79', GR, 11) + C(51, 74, 9, '#EFA77E') + L('M56 67 h24 M58 73 h23 M56 79 h22', '#EFA77E', 5) + T(102, 44, '!', 24, RED);
+    }],
+    68: ['yellow', function () { // 손발이 맞다
+      return L('M44 92 L58 56 M76 92 L62 56', SKIN, 6) + g(32, 76, 0.8, per(BL, HAIR, 'happy')) + g(88, 76, 0.8, per(PK, HAIR2, 'happy')) + C(60, 53, 6, SKIN)
+        + spark(60, 32, 1.4) + note(18, 38) + note(98, 40);
+    }],
+    69: ['blue', function () { // 입이 무겁다
+      return g(56, 58, 2, C(0, 0, 18, SKIN) + P(HP, HAIR) + EY(0, -2) + CK(0, 4) + L('M-8 9 h16', INK, 2) + L('M-6 7.5 v3 M-3 7.5 v3 M0 7.5 v3 M3 7.5 v3 M6 7.5 v3', INK, 1.2))
+        + L('M73 72 q0 -9 7 -9 q7 0 7 9', '#8D9AAD', 3.5) + R(68, 71, 24, 19, 4, YE) + C(80, 79, 2.6, INK) + R(79, 79, 2, 6, 1, INK);
+    }],
+    70: ['pink', function () { // 찬물을 끼얹다
+      return g(88, 24, 1, P('M-16 -12 h32 l-5 26 h-22Z', '#9AA7B8') + E(0, -12, 16, 4, '#6F7C8F'), -120)
+        + P('M74 28 Q52 30 44 50 Q40 60 28 62 Q46 72 64 60 Q72 50 80 38Z', BL) + drop(22, 76, 1) + drop(76, 72, 1) + drop(14, 56, 0.8)
+        + R(84, 56, 8, 8, 2, '#fff') + R(22, 36, 7, 7, 2, '#fff') + g(48, 86, 0.85, per(YE, HAIR, 'oh'));
+    }],
+    71: ['green', function () { // 한술 더 뜨다
+      var sp = function (h) { return L('M8 0 L34 -24', '#9AA7B8', 5) + E(0, 2, 14, 8, '#9AA7B8') + P('M-11 1 Q0 ' + (-h) + ' 11 1Z', '#fff'); };
+      return g(22, 100, 1, sp(10)) + g(72, 82, 1.5, sp(30)) + T(60, 40, '+1', 24, '#F28A5B') + spark(104, 90, 1);
+    }],
+    72: ['purple', function () { // 간이 콩알만 해지다
+      var liver = P('M-16 -5 Q-2 -14 16 -5 Q19 5 4 8 Q-10 12 -16 3Z', '#D9776A');
+      return g(36, 72, 0.95, per(BL, HAIR, 'oh')) + L('M12 56 l-4 6 l4 6 M60 56 l4 6 l-4 6', '#5F6C80', 2.5)
+        + op(0.6, g(92, 34, 1.4, liver)) + arrow(92, 54, 92, 80) + E(92, 94, 4.5, 3.2, '#D9776A') + spark(106, 96, 0.7);
+    }],
+    73: ['green', function () { // 얼굴이 두껍다
+      return C(60, 64, 46, '#EFA77E') + C(60, 64, 37, '#F7C3A0') + C(60, 64, 28, SKIN) + g(60, 64, 1.55, P(HP, HAIR)) + g(60, 64, 1.5, face('happy', 0, 3));
+    }],
+    74: ['blue', function () { // 비행기를 태우다
+      return g(20, 24, 1, cloud('#fff')) + g(100, 60, 0.9, cloud('#fff')) + g(62, 40, 0.7, head(HAIR, 'happy'))
+        + g(60, 58, 1.2, P('M-34 2 L34 -10 L8 16 L0 6Z', '#FFE08A') + P('M0 6 L34 -10 L8 16Z', '#F2B93D'), -8) + L('M10 60 h14 M6 70 h18', '#fff', 3)
+        + g(22, 100, 0.5, per(OR, HAIR2, 'happy')) + g(60, 94, 1, bubble(38, 20, '#fff', -1)) + T(60, 99, '최고!', 12);
+    }],
+    75: ['blue', function () { // 바람을 맞다
+      return L('M6 34 q18 -10 34 0 q8 5 14 -2 M4 58 q14 -8 26 0 M8 84 q14 -8 26 0', '#fff', 4)
+        + C(96, 26, 15, '#fff') + '<circle cx="96" cy="26" r="15" fill="none" stroke="#9AA7B8" stroke-width="2.500"/>' + L('M96 26 v-9 M96 26 h7', INK, 2.5)
+        + g(68, 74, 0.9, per(PU, HAIR, 'soft')) + P('M60 88 q-16 -6 -28 4 q14 4 28 2Z', RED) + P('M22 106 q6 -8 12 0 q-6 4 -12 0Z', OR);
+    }],
+    76: ['green', function () { // 가슴을 치다
+      return g(60, 52, 1.2, per(BL, HAIR, 'yuck')) + L('M82 82 Q94 98 68 92', SKIN, 7) + C(66, 92, 7.5, SKIN)
+        + L('M50 82 l-6 -5 M48 92 h-8 M52 102 l-6 5', '#5F6C80', 2.5) + drop(90, 46, 0.9);
+    }],
+    77: ['yellow', function () { // 골치가 아프다
+      return L('M36 34 q8 -16 20 -4 q10 -14 22 0 q10 6 0 14 q-10 8 -20 -2 q-10 10 -20 0 q-8 -4 -2 -8', '#5F6C80', 3) + g(18, 34, 0.6, bolt()) + g(102, 34, 0.6, bolt())
+        + g(60, 86, 1, per(OR, HAIR, 'yuck'));
+    }],
+    78: ['pink', function () { // 눈코 뜰 새 없다
+      return L('M48 84 L24 68 M48 90 L22 100 M72 84 L96 68 M72 90 L98 100', SKIN, 6)
+        + R(12, 48, 15, 22, 3.5, '#5B6B7A') + R(14.5, 51, 10, 14, 1.5, BL) + C(18, 102, 10, '#5B6B7A') + L('M26 108 l10 8', '#5B6B7A', 4)
+        + R(92, 48, 18, 22, 3, '#fff') + L('M96 55 h10 M96 60 h10 M96 65 h6', '#9AA7B8', 2) + C(102, 102, 10, YE) + L('M102 102 v-6 M102 102 h5', INK, 2)
+        + g(60, 62, 0.9, per(GR, HAIR, 'oh')) + drop(38, 34, 0.9) + drop(84, 36, 0.9);
+    }],
+    79: ['yellow', function () { // 낯이 익다
+      var bow = P('M0 -19 l-7 -5 v10Z M0 -19 l7 -5 v10Z', RED) + C(0, -19, 2.5, RED);
+      return g(28, 86, 0.75, per(BL, HAIR, 'open')) + C(38, 60, 2.8, '#fff') + C(44, 51, 4.5, '#fff') + C(58, 28, 23, '#fff') + g(58, 30, 0.8, head(HAIR2, 'happy') + bow)
+        + g(94, 84, 0.8, per(PK, HAIR2, 'happy') + bow) + spark(98, 42, 1.1);
+    }],
+    80: ['green', function () { // 몸을 사리다
+      return g(82, 52, 1, head(HAIR, 'oh')) + R(52, 60, 68, 60, 0, '#C2B5A5') + L('M52 78 h68 M52 96 h68 M70 60 v18 M100 60 v18 M84 78 v18 M60 96 v24 M96 96 v24', '#A89887', 2)
+        + C(62, 60, 5, SKIN) + C(102, 60, 5, SKIN) + P('M24 62 L42 94 H6Z', YE) + T(24, 90, '!', 20, INK) + drop(108, 34, 0.9);
+    }],
+    81: ['blue', function () { // 일석이조
+      return L('M54 70 Q88 64 120 66', BR, 5) + g(70, 52, 0.85, bird(OR2)) + g(98, 50, 0.85, bird(PK))
+        + L('M30 82 Q40 66 52 58', '#9AA7B8', 2.8, '0.1 7') + C(20, 90, 9, GY) + C(17, 87, 3, '#E3E7EC') + T(20, 114, '1', 16, '#5F6C80') + T(84, 28, '2', 16, '#5F6C80');
+    }],
+    82: ['green', function () { // 작심삼일
+      var page = function (x, n, mood) { return R(x - 16, 30, 32, 44, 5, '#fff') + P('M' + (x - 16) + ' 43 v-8 q0 -5 5 -5 h22 q5 0 5 5 v8Z', RED) + T(x, 41, n + '일', 10, '#fff') + g(x, 58, 0.75, face(mood, 0, 0)); };
+      var fire = P('M0 -12 Q9 0 0 10 Q-9 0 0 -12Z', OR) + P('M0 -3 Q5 3 0 9 Q-5 3 0 -3Z', YE);
+      return page(22, 1, 'happy') + page(60, 2, 'soft') + page(98, 3, 'sleep') + g(22, 96, 1.3, fire) + g(60, 98, 0.7, fire) + T(98, 102, 'z z', 15, '#5F6C80');
+    }],
+    83: ['purple', function () { // 동문서답
+      return g(28, 88, 0.72, per(BL, HAIR, 'open')) + g(92, 88, 0.72, per(OR, HAIR2, 'happy'))
+        + g(34, 36, 1, bubble(46, 34, '#fff', -1)) + C(26, 36, 9, YE) + L('M26 36 v-5 M26 36 h4', INK, 2) + T(45, 43, '?', 20, '#5F6C80')
+        + g(86, 36, 1, bubble(46, 34, '#fff', 1)) + g(84, 36, 0.85, fish(BL));
+    }],
+    84: ['green', function () { // 다다익선
+      var stack = function (x, n) { var s = ''; for (var i = 0; i < n; i++) s += E(x, 106.5 - i * 7, 11, 4.5, '#E0A93A') + E(x, 104 - i * 7, 11, 4.5, YE); return s; };
+      return stack(20, 1) + stack(46, 3) + stack(72, 5) + stack(98, 8) + arrow(14, 80, 72, 38, '#F28A5B') + spark(98, 38, 1.5);
+    }],
+    85: ['pink', function () { // 이심전심
+      return g(28, 72, 0.8, per(BL, HAIR, 'happy')) + g(92, 72, 0.8, per(GR, HAIR2, 'happy')) + g(28, 98, 0.8, heart()) + g(92, 98, 0.8, heart())
+        + L('M38 94 Q60 70 82 94', '#F06A8C', 2.8, '0.1 6') + g(60, 34, 1.6, heart());
+    }],
+    86: ['blue', function () { // 유비무환
+      return g(26, 18, 1.2, cloud('#9AA7B8')) + drop(12, 48, 0.8) + drop(30, 66, 0.8) + drop(16, 90, 0.8) + drop(108, 84, 0.8) + drop(60, 14, 0.8) + drop(94, 12, 0.8)
+        + g(58, 86, 0.8, per(YE, HAIR, 'happy')) + L('M76 104 V52', BR, 3) + P('M40 56 A36 30 0 0 1 112 56 Q103 49 94 56 Q85 49 76 56 Q67 49 58 56 Q49 49 40 56Z', RED);
+    }],
+    87: ['yellow', function () { // 죽마고우
+      var kid = function (shirt, hair) { return L('M-30 52 L30 20', GR2, 5) + C(30, 20, 4.500, OR) + per(shirt, hair, 'happy'); };
+      return g(36, 58, 0.85, kid(BL, HAIR)) + g(88, 58, 0.85, kid(PK, HAIR2)) + g(62, 24, 0.9, heart());
+    }],
+    88: ['blue', function () { // 천고마비
+      return g(40, 16, 0.8, cloud('#fff')) + arrow(104, 48, 104, 16, '#8FB7E8') + R(0, 102, 120, 18, 0, '#E7D08F') + g(64, 66, 1.15, horse('#C98A5B', true))
+        + P('M10 84 q6 -8 10 0 q-4 6 -10 0Z', OR) + P('M80 34 q6 -8 10 0 q-4 6 -10 0Z', RED);
+    }],
+    89: ['yellow', function () { // 우이독경
+      return g(26, 70, 0.7, per(BL, HAIR, 'open')) + P('M12 94 L26 90 L40 94 V106 L26 102 L12 106Z', '#fff') + L('M26 90 v12', '#D6E2EF', 2)
+        + L('M44 60 q5 6 0 12 M51 56 q7 10 0 20', '#5F6C80', 2.5) + g(88, 68, 1.2, cow()) + T(104, 28, '?', 24, '#5F6C80');
+    }],
+    90: ['purple', function () { // 사면초가
+      return g(60, 52, 0.75, per(YE, HAIR, 'oh')) + arrow(60, 4, 60, 28, RED) + arrow(60, 118, 60, 94, RED) + arrow(4, 62, 32, 62, RED) + arrow(116, 62, 88, 62, RED)
+        + note(14, 28) + note(96, 28) + note(14, 106) + note(96, 106);
+    }],
+    91: ['deep', function () { // 설상가상
+      var sf = function (x, y) { return g(x, y, 1, L('M-5 0 h10 M0 -5 v10 M-3.5 -3.5 l7 7 M-3.5 3.5 l7 -7', '#fff', 2)); };
+      return g(88, 18, 1.2, cloud('#9AA7B8')) + sf(18, 22) + sf(46, 14) + sf(30, 50) + sf(100, 54) + sf(84, 44) + sf(14, 76) + sf(106, 82)
+        + g(56, 78, 0.9, per(RED, HAIR, 'yuck')) + E(56, 60, 19, 8, '#fff') + C(47, 55, 7, '#fff') + C(62, 53, 8, '#fff') + E(26, 114, 30, 11, '#fff') + E(92, 114, 32, 12, '#fff') + E(58, 118, 30, 8, '#fff');
+    }],
+    92: ['yellow', function () { // 전화위복
+      return R(0, 0, 60, 120, 0, '#DDE3EC') + g(30, 44, 1.25, cloud('#9AA7B8')) + g(30, 44, 0.8, face('soft', 0, 0)) + drop(18, 76, 0.9) + drop(32, 86, 0.9) + drop(44, 74, 0.9)
+        + L('M90 23 v-7 M90 69 v7 M113 46 h5 M67 46 h-4 M106 30 l5 -5 M74 30 l-5 -5 M106 62 l5 5 M74 62 l-5 5', OR, 3) + C(90, 46, 17, YE) + g(90, 46, 0.85, face('happy', 0, 0))
+        + L('M92 112 v-14', GR2, 3) + C(92, 94, 6, PK) + C(92, 94, 2.500, YE) + arrow(44, 106, 76, 106);
+    }],
+    93: ['yellow', function () { // 조삼모사
+      var ac = function (x, y) { return g(x, y, 1.1, E(0, 2, 5, 6, '#C98A5B') + P('M-6 -1 Q0 -9 6 -1Z', '#8A5A3C') + L('M0 -6 v-3', '#8A5A3C', 2)); };
+      return g(60, 28, 0.95, monkey('happy')) + C(18, 72, 8, OR) + ac(44, 72) + ac(62, 72) + ac(80, 72) + T(106, 78, '3', 17, '#5F6C80')
+        + C(18, 100, 8, '#8FA6D0') + C(22, 97, 7, BG.yellow) + ac(44, 100) + ac(60, 100) + ac(76, 100) + ac(92, 100) + T(108, 106, '4', 17, '#5F6C80');
+    }],
+    94: ['blue', function () { // 주마간산
+      return P('M0 80 L24 40 L46 70 L70 30 L96 68 L108 52 L120 70 V120 H0Z', '#9FD3A8') + P('M70 30 L62 44 Q70 40 78 44Z', '#fff') + R(0, 102, 120, 18, 0, '#E7BF93')
+        + L('M92 78 h22 M96 88 h20 M100 68 h14', '#fff', 3) + g(60, 48, 0.55, per(RED, HAIR, 'happy')) + g(58, 72, 0.95, horse('#C98A5B', false, true));
+    }],
+    95: ['peach', function () { // 고진감래
+      return P('M0 120 L0 104 Q50 96 84 48 L120 48 V120Z', '#B7D9A8') + g(24, 76, 0.5, per(BL, HAIR, 'yuck')) + drop(40, 64, 0.8) + drop(10, 60, 0.8)
+        + L('M40 94 Q60 82 74 60', '#fff', 3, '0.1 7') + g(94, 30, 1.2, candy(PK)) + spark(70, 20, 1) + spark(106, 10, 0.8);
+    }],
+    96: ['purple', function () { // 팔방미인
+      var pos = [[60, 18], [90, 30], [102, 60], [90, 90], [60, 102], [30, 90], [18, 60], [30, 30]], s = '';
+      pos.forEach(function (p) { s += L('M60 60 L' + p[0] + ' ' + p[1], '#fff', 2.5) + C(p[0], p[1], 12, '#fff'); });
+      return s + note(57, 23) + g(90, 31, 0.75, heart()) + spark(102, 60, 1.1) + C(90, 90, 6.500, OR) + L('M84 90 h12 M90 84 v12', '#fff', 1.5)
+        + R(53, 97, 14, 10, 2, BL) + L('M60 97 v10', '#fff', 1.5) + C(30, 90, 6, PK) + C(30, 90, 2.500, YE) + L('M13 65 L23 55', OR, 4) + C(13, 65, 1.500, INK)
+        + C(29, 30, 5, '#5B6B7A') + L('M33 33 l5 4', '#5B6B7A', 3) + g(60, 60, 0.85, head(HAIR, 'happy'));
+    }],
+    97: ['blue', function () { // 구사일생
+      return g(98, 22, 0.8, bolt()) + R(0, 88, 120, 32, 0, WATER) + E(60, 84, 34, 12, RED) + E(60, 82, 20, 6, '#8FB7D9') + g(60, 64, 0.9, head(HAIR, 'soft')) + drop(86, 46, 0.9)
+        + P('M26 84 A34 12 0 0 0 94 84 L80 84 A20 6 0 0 1 40 84Z', RED) + L('M56 93 h8', '#fff', 6) + L('M28 85 h10 M82 85 h10', '#fff', 5) + waves(108) + spark(22, 40, 1.1);
+    }],
+    98: ['pink', function () { // 동병상련
+      var patch = R(-5, -16, 10, 7, 2, '#fff') + L('M-2 -12.5 h4 M0 -14.5 v4', RED, 1.5);
+      return L('M46 98 L60 88 M74 98 L60 88', SKIN, 6) + g(34, 72, 0.9, per(BL, HAIR, 'soft') + g(8, 2, 1, patch)) + g(86, 72, 0.9, per(GR, HAIR2, 'soft') + g(-8, 2, 1, patch)) + g(60, 34, 1.2, heart());
+    }],
+    99: ['yellow', function () { // 대기만성
+      return g(18, 100, 0.7, bowl('#E0A56B', '#B9805A')) + g(38, 106, 0.5, bowl('#E0A56B', '#B9805A')) + g(78, 62, 1.75, jar()) + g(78, 74, 1.1, face('happy', 0, 0))
+        + C(22, 30, 14, '#fff') + '<circle cx="22" cy="30" r="14" fill="none" stroke="#9AA7B8" stroke-width="2.500"/>' + L('M22 30 v-8 M22 30 h6', INK, 2.5) + spark(26, 66, 1);
+    }],
+    100: ['blue', function () { // 사필귀정
+      return L('M12 104 Q40 108 34 84 Q28 62 52 70 Q72 78 62 54 Q58 44 68 42', '#9AA7B8', 4, '0.1 8') + C(12, 104, 5, '#9AA7B8') + C(92, 40, 24, GR) + L('M80 40 l9 10 l16 -18', '#fff', 6) + spark(108, 78, 0.9);
     }]
   };
 

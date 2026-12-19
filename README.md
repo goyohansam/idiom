@@ -19,7 +19,7 @@
 | `public/css/app.css` | 디자인(색·글자 크기) |
 | `public/js/data.js` | **표현 100개(뜻·설명·예문·상황 문장) · 미션 이름 · 꽃 친구의 한마디 · 허브 주소 · 상황 문제 켜기(`USE_SITUATION`)** — 내용만 고칠 때는 이 파일 |
 | `public/js/art.js` | 꽃 친구 10명 그림(직접 그린 SVG) |
-| `public/js/pics.js` | 표현 그림 카드(지금은 속담 50장. 없는 표현은 꽃 친구가 대신 나옴) |
+| `public/js/pics.js` | 표현 그림 카드 100장(번호마다 한 장. 그림을 고치려면 그 번호 줄만 고침) |
 | `public/js/sound.js` | 소리(딩동·반짝) · 표현 읽어 주기 |
 | `public/js/app.js` | 앱 동작(풀기·꽃 규칙·기록 합치기) |
 | `public/js/config.js` | 파이어베이스 연결 정보 — 비워 두면 기록이 기기에만 저장됨 |
