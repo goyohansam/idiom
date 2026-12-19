@@ -104,6 +104,12 @@
     return s + '</svg>';
   }
 
+  // 씨앗만(수첩에서 아직 안 만난 칸)
+  function seedSVG() {
+    return '<svg viewBox="10 90 100 62" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + soil()
+      + '<path d="M60 96 Q84 112 78 130 Q70 142 60 142 Q50 142 42 130 Q36 112 60 96Z" fill="#E7BF93"/>' + face(60, 124, 'sleep') + '</svg>';
+  }
+
   // 얼굴만 크게(설명 카드·말풍선 옆에 쓰는 작은 그림)
   function headSVG(key, mood) {
     return '<svg viewBox="14 8 92 96" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + head(key, mood || 'open') + '</svg>';
@@ -128,8 +134,9 @@
     home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" fill="currentColor"/></svg>',
     back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" stroke="currentColor" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     gear: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.6" fill="none" stroke="currentColor" stroke-width="4.4" stroke-dasharray="3.3 2.67"/><circle cx="12" cy="12" r="6" fill="currentColor"/><circle cx="12" cy="12" r="2.6" fill="#fff"/></svg>',
+    sound: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.500-4H4z" fill="currentColor"/><path d="M15 9q2.200 3 0 6M17.500 6.500q4.500 5.500 0 11" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
     flower: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="12" cy="6.2" r="3.6"/><circle cx="17.5" cy="10.2" r="3.6"/><circle cx="15.4" cy="16.6" r="3.6"/><circle cx="8.6" cy="16.6" r="3.6"/><circle cx="6.5" cy="10.2" r="3.6"/></g><circle cx="12" cy="12" r="3" fill="#fff"/></svg>'
   };
 
-  window.Art = { friendSVG: friendSVG, headSVG: headSVG, rainbowSVG: rainbowSVG, sunSVG: sunSVG, butterfly: butterfly, ICON: ICON };
+  window.Art = { seedSVG: seedSVG, face: face, headInner: head, friendSVG: friendSVG, headSVG: headSVG, rainbowSVG: rainbowSVG, sunSVG: sunSVG, butterfly: butterfly, ICON: ICON };
 })();

@@ -1,9 +1,9 @@
-// 관용 표현 v2.0 — 앱 동작
+// 관용 표현 v2.1 — 앱 동작
 // 기록은 문제를 풀 때마다 이 기기에 바로 적고(localStorage), 서버(파이어베이스)에는 틈틈이 보냅니다.
 // 서버가 느리거나 끊겨도 앱은 기다리지 않고 그대로 돌아갑니다.
 (function () {
   'use strict';
-  var ITEMS = window.ITEMS, MISSIONS = window.MISSIONS, SAY = window.SAY, Art = window.Art;
+  var ITEMS = window.ITEMS, MISSIONS = window.MISSIONS, SAY = window.SAY, Art = window.Art, Snd = window.Snd, Pics = window.Pics;
   var BY_ID = {};
   ITEMS.forEach(function (it) { BY_ID[it.id] = it; });
   var $ = function (id) { return document.getElementById(id); };
@@ -19,7 +19,7 @@
 
   // ═══════════ 기록(상태) ═══════════
   // S = { v, nick, key, m:{미션:{best,done,ok:[맞힌 표현 번호]}}, w:{표현 번호: ±시각}, miss:{표현 번호: 틀린 횟수},
-  //       prog:{미션:{at,ids,opts,ans} 또는 {at,end:true}}, cel:{rainbow,sun}, at }
+  //       prog:{미션:{at,ids,opts,ans,kinds} 또는 {at,end:true}}, cel:{rainbow,sun}, seen:[만난 표현 번호], fav:{표현 번호: ±시각}, at }
   //   w 의 값이 +이면 "틀려서 다시 만날 표현", -이면 "다시 만나 맞힘". 기기끼리 합칠 때 더 나중 것을 따릅니다.
   var LS_CUR = 'idiom2_cur', LS_USER = 'idiom2_u_', LS_FS = 'idiom2_fs';
   var S = null;        // 지금 들어온 사람
@@ -27,7 +27,7 @@
   var rev = 0;         // 바뀔 때마다 +1 (서버에 보낸 뒤 또 바뀌었는지 알려고)
 
   function newState(nick, key) {
-    return { v: 2, nick: nick, key: key, m: {}, w: {}, miss: {}, prog: {}, cel: {}, at: now(), dirty: true };
+    return { v: 2, nick: nick, key: key, m: {}, w: {}, miss: {}, prog: {}, cel: {}, seen: [], fav: {}, at: now(), dirty: true };
   }
 
   // 어디서 온 자료든(이 기기·서버) 모양을 바로잡아 돌려줍니다. 알 수 없는 값은 버립니다.
@@ -48,12 +48,14 @@
       var p = x.prog && x.prog[n];
       if (p && typeof p === 'object' && +p.at) {
         if (p.end) o.prog[n] = { at: +p.at, end: true };
-        else if (validProg(p, n)) o.prog[n] = { at: +p.at, ids: p.ids.map(Number), opts: p.opts, ans: p.ans || {} };
+        else if (validProg(p, n)) o.prog[n] = { at: +p.at, ids: p.ids.map(Number), opts: p.opts, ans: p.ans || {}, kinds: (p.kinds && typeof p.kinds === 'object') ? p.kinds : {} };
       }
     }
     if (x.w && typeof x.w === 'object') for (k in x.w) if (BY_ID[k] && +x.w[k]) o.w[k] = +x.w[k];
     if (x.miss && typeof x.miss === 'object') for (k in x.miss) if (BY_ID[k] && +x.miss[k] > 0) o.miss[k] = Math.floor(+x.miss[k]);
     if (x.cel && typeof x.cel === 'object') { if (x.cel.rainbow) o.cel.rainbow = 1; if (x.cel.sun) o.cel.sun = 1; }
+    if (Array.isArray(x.seen)) o.seen = x.seen.map(Number).filter(function (id, i, a) { return BY_ID[id] && a.indexOf(id) === i; });
+    if (x.fav && typeof x.fav === 'object') for (k in x.fav) if (BY_ID[k] && +x.fav[k]) o.fav[k] = +x.fav[k];
     return o;
   }
 
@@ -87,6 +89,9 @@
     }
     [a.w, b.w].forEach(function (w) { for (k in w) if (!o.w[k] || Math.abs(w[k]) > Math.abs(o.w[k])) o.w[k] = w[k]; });
     [a.miss, b.miss].forEach(function (ms) { for (k in ms) o.miss[k] = Math.max(o.miss[k] || 0, ms[k]); });
+    [a.fav, b.fav].forEach(function (f) { for (k in f) if (!o.fav[k] || Math.abs(f[k]) > Math.abs(o.fav[k])) o.fav[k] = f[k]; });
+    o.seen = a.seen.slice();
+    b.seen.forEach(function (id) { if (o.seen.indexOf(id) < 0) o.seen.push(id); });
     if (a.cel.rainbow || b.cel.rainbow) o.cel.rainbow = 1;
     if (a.cel.sun || b.cel.sun) o.cel.sun = 1;
     return o;
@@ -136,13 +141,47 @@
     return shuffle([id].concat(shuffle(pool).slice(0, 2).map(function (x) { return x.id; })));
   }
 
+  // 문제 모양: 1 뜻 보고 표현 · 2 상황 보고 표현 · 3 표현 보고 뜻. 한 판에 같은 비율로 섞습니다.
+  function makeKinds(ids) {
+    var base = window.USE_SITUATION ? [1, 2, 3] : [1, 3], list = [], kinds = {};
+    for (var i = 0; i < ids.length; i++) list.push(base[i % base.length]);
+    list = shuffle(list);
+    ids.forEach(function (id, j) { kinds[id] = list[j]; });
+    return kinds;
+  }
+  function kindOf(p, id) {
+    var k = +(p.kinds && p.kinds[id]) || 1;
+    if (k === 2 && !(window.USE_SITUATION && BY_ID[id].s)) k = 1;
+    return k === 2 || k === 3 ? k : 1;
+  }
+  // 만난 표현: 만나기 카드에서 봤거나 한 번이라도 풀어 본 표현
+  function isMet(id) {
+    var m = S.m[missionOf(id)];
+    return S.seen.indexOf(id) >= 0 || !!S.w[id] || !!(m && m.ok.indexOf(id) >= 0);
+  }
+  function metCount() { return ITEMS.filter(function (it) { return isMet(it.id); }).length; }
+  function markSeen(id) { if (S.seen.indexOf(id) < 0) { S.seen.push(id); return true; } return false; }
+  // 표현 그림. 아직 그림이 없는 표현은 그 미션의 꽃 친구가 대신 나옵니다.
+  function picOf(id) {
+    var svg = Pics && Pics.svg(id);
+    if (svg) return svg;
+    var ms = MISSIONS[missionOf(id) - 1];
+    return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="120" height="120" rx="24" fill="' + ms.fill + '"/>'
+      + '<g transform="translate(12 10) scale(.8)">' + Art.headInner(ms.key, 'open') + '</g></svg>';
+  }
+  function setListen(btn, text) {
+    btn.classList.toggle('hidden', !Snd.canSay);
+    btn.innerHTML = Art.ICON.sound + '듣기';
+    btn.onclick = function () { Snd.say(text); };
+  }
+
   // ═══════════ 화면 바꾸기 ═══════════
-  var VIEWS = ['login', 'garden', 'quiz', 'result'];
+  var VIEWS = ['login', 'garden', 'meet', 'quiz', 'result', 'book'];
   var view = '';
   function show(name) {
     view = name;
     VIEWS.forEach(function (v) { $('view-' + v).classList.toggle('on', v === name); });
-    $('app').className = name === 'garden' ? 'wide' : name === 'quiz' ? 'mid' : '';
+    $('app').className = (name === 'garden' || name === 'book') ? 'wide' : name === 'quiz' ? 'mid' : '';
     if (name !== 'quiz') hideSheet();
     clearTimeout(toastT); $('toast').classList.add('hidden');
     window.scrollTo(0, 0);
@@ -277,12 +316,13 @@
       b.querySelector('.t-name').textContent = ms.name;
       b.querySelector('.t-st').textContent = st;
       b.setAttribute('aria-label', '미션 ' + n + ' ' + ms.name + ', ' + ['씨앗', '새싹', '꽃', '나비꽃'][step] + ', ' + st);
-      b.onclick = function () { startMission(n); };
+      b.onclick = function () { openMission(n); };
       box.appendChild(b);
     });
     var w = wrongIds().length;
     $('btn-review').classList.toggle('hidden', !w);
     $('review-n').textContent = w + '개';
+    $('book-count').textContent = metCount() + '/100';
   }
 
   // 꽃 10송이 → 무지개, 나비 10마리 → 해. 한 번씩만 알려 줍니다.
@@ -297,13 +337,49 @@
     }
   }
 
+  // ═══════════ 만나기(풀기 전에 표현 카드 10장) ═══════════
+  var meet = null;
+  function openMission(n) {
+    var m = S.m[n];
+    if (!(m && m.done) && !inProgress(n)) showMeet(n); else startMission(n);
+  }
+  function showMeet(n) {
+    meet = { n: n, ids: idsOf(n), pos: 0 };
+    show('meet');
+    renderMeet();
+  }
+  function renderMeet() {
+    var id = meet.ids[meet.pos], it = BY_ID[id], last = meet.pos === meet.ids.length - 1;
+    $('meet-title').textContent = MISSIONS[meet.n - 1].name + ' · 만나기';
+    $('meet-prev').classList.toggle('invisible', meet.pos === 0);
+    $('m-pic').innerHTML = picOf(id);
+    $('m-cat').textContent = it.c + ' · ' + (meet.pos + 1) + '/' + meet.ids.length;
+    $('m-word').textContent = it.a;
+    setListen($('m-listen'), it.a);
+    $('m-q').textContent = it.q;
+    labeled($('m-ex'), '예문', it.e);
+    $('m-dots').innerHTML = meet.ids.map(function (x, i) { return '<i class="' + (i === meet.pos ? 'on' : '') + '"></i>'; }).join('');
+    $('meet-next').textContent = last ? '풀기 시작' : '다음';
+    $('meet-skip').classList.toggle('hidden', last);
+    if (markSeen(id)) touch();
+  }
+  function meetGo(d) {
+    if (!meet) return;
+    var np = meet.pos + d;
+    if (np < 0) return;
+    if (np >= meet.ids.length) { startMission(meet.n); return; }
+    meet.pos = np;
+    renderMeet();
+    window.scrollTo(0, 0);
+  }
+
   // ═══════════ 풀기 ═══════════
   function startMission(n, fresh) {
     var p = S.prog[n];
     if (fresh || !p || p.end || !validProg(p, n)) {
       var ids = shuffle(idsOf(n)), opts = {};
       ids.forEach(function (id) { opts[id] = makeOpts(id); });
-      p = { at: now(), ids: ids, opts: opts, ans: {} };
+      p = { at: now(), ids: ids, opts: opts, ans: {}, kinds: makeKinds(ids) };
     }
     play = { kind: 'mission', n: n, p: p, pos: Math.min(answered(p), 9), streak: 0, step0: stepOf(n), wasDone: !!(S.m[n] && S.m[n].done), closed: false };
     show('quiz');
@@ -314,7 +390,7 @@
     var ids = shuffle(wrongIds()).slice(0, 10), opts = {};
     if (!ids.length) return;
     ids.forEach(function (id) { opts[id] = makeOpts(id); });
-    play = { kind: 'review', p: { ids: ids, opts: opts, ans: {} }, pos: 0, streak: 0, fixed: 0, flown: [] };
+    play = { kind: 'review', p: { ids: ids, opts: opts, ans: {}, kinds: makeKinds(ids) }, pos: 0, streak: 0, fixed: 0, flown: [] };
     show('quiz');
     renderQ();
   }
@@ -327,26 +403,28 @@
       var a = p.ans[x];
       return '<i class="' + (a == null ? '' : a === x ? 'ok' : 'no') + (i === play.pos ? ' cur' : '') + '"></i>';
     }).join('');
+    var kind = kindOf(p, id);
     $('q-cat').textContent = it.c;
-    $('q-ask').textContent = '이 뜻에 맞는 표현은? (' + (play.pos + 1) + '/' + p.ids.length + ')';
-    $('q-text').textContent = it.q;
+    $('q-ask').textContent = ['이 뜻에 맞는 표현은?', '이 말에 어울리는 표현은?', '이 표현의 뜻은?'][kind - 1] + ' (' + (play.pos + 1) + '/' + p.ids.length + ')';
+    $('q-text').textContent = kind === 2 ? '“' + it.s + '”' : kind === 3 ? it.a : it.q;
+    $('q-text').className = 'q-text' + (kind === 2 ? ' talk' : '');
     var box = $('opts');
     box.innerHTML = '';
     p.opts[id].forEach(function (oid) {
       var b = document.createElement('button');
-      b.className = 'opt';
-      b.textContent = BY_ID[oid].a;
+      b.className = 'opt' + (kind === 3 ? ' long' : '');
+      b.textContent = kind === 3 ? BY_ID[oid].q : BY_ID[oid].a;
       if (chosen != null) {
         b.disabled = true;
         if (oid === id) { b.classList.add('good'); b.insertAdjacentHTML('beforeend', '<small>정답</small>'); }
-        else if (oid === chosen) { b.classList.add('miss'); b.insertAdjacentHTML('beforeend', '<small>내가 고른 말</small>'); }
+        else if (oid === chosen) { b.classList.add('miss'); b.insertAdjacentHTML('beforeend', '<small>' + (kind === 3 ? '내가 고른 뜻' : '내가 고른 말') + '</small>'); }
         else b.classList.add('dim');
       } else {
         b.onclick = function () { choose(oid); };
       }
       box.appendChild(b);
     });
-    if (chosen != null) showSheet(it, chosen); else hideSheet();
+    if (chosen != null) showSheet(it, chosen, kind); else hideSheet();
   }
 
   function choose(oid) {
@@ -356,7 +434,9 @@
     var n = missionOf(id), ok = oid === id;
     var m = S.m[n] || (S.m[n] = { best: 0, done: false, ok: [] });
     var before = stepOf(n);
+    markSeen(id);
     if (ok) {
+      Snd.good();
       if (m.ok.indexOf(id) < 0) m.ok.push(id);
       if (S.w[id] > 0) { S.w[id] = -t; if (play.kind === 'review') play.fixed++; }
       play.streak++;
@@ -386,18 +466,20 @@
   }
 
   // 설명 카드
-  function showSheet(it, chosen) {
+  function showSheet(it, chosen, kind) {
     var ok = chosen === it.id, ms = MISSIONS[missionOf(it.id) - 1];
     $('sh-face').innerHTML = Art.headSVG(ms.key, ok ? 'happy' : 'soft');
     var say = $('sh-say');
     say.className = 'sh-say ' + (ok ? 'good' : 'miss');
     say.textContent = ok ? SAY.good[it.id % SAY.good.length] : SAY.miss[it.id % SAY.miss.length];
     $('sh-word').textContent = it.a;
+    setListen($('sh-listen'), it.a);
     $('sh-d').textContent = it.d;
     labeled($('sh-ex'), '예문', it.e);
     var mine = $('sh-mine');
     mine.classList.toggle('hidden', ok);
-    if (!ok) labeled(mine, '내가 고른 말', '‘' + BY_ID[chosen].a + '’ — ' + BY_ID[chosen].q);
+    if (!ok && kind === 3) labeled(mine, '내가 고른 뜻', '‘' + BY_ID[chosen].a + '’의 뜻이에요.');
+    else if (!ok) labeled(mine, '내가 고른 말', '‘' + BY_ID[chosen].a + '’ — ' + BY_ID[chosen].q);
     var sims = it.sim ? ITEMS.filter(function (x) { return x.sim === it.sim && x.id !== it.id; }).map(function (x) { return x.a; }) : [];
     var sim = $('sh-sim');
     sim.classList.toggle('hidden', !sims.length);
@@ -468,7 +550,7 @@
       $('btn-r-again').classList.add('hidden');
     }
     art.classList.toggle('bloom', bloom);
-    if (bloom || say === SAY.fly) petals(play.kind === 'mission' ? MISSIONS[play.n - 1].deep : '#F6C3D3');
+    if (bloom || say === SAY.fly) { petals(play.kind === 'mission' ? MISSIONS[play.n - 1].deep : '#F6C3D3'); Snd.bloom(); }
     $('r-say').textContent = say;
     $('r-title').textContent = title;
     $('r-score').textContent = score;
@@ -479,6 +561,63 @@
     $('btn-r-garden').className = w ? 'btn soft' : 'btn';
     show('result');
     syncNow();
+  }
+
+  // ═══════════ 내 표현 수첩 ═══════════
+  var bookTab = '속담';
+  function showBook() {
+    renderBook();
+    show('book');
+  }
+  function favIds() { return Object.keys(S.fav).filter(function (k) { return S.fav[k] > 0 && BY_ID[k]; }).map(Number); }
+  function renderBook() {
+    var cats = ['속담', '관용구', '고사성어', '♥'];
+    $('book-n').textContent = metCount() + '/100';
+    var tabs = $('book-tabs');
+    tabs.innerHTML = '';
+    cats.forEach(function (c) {
+      var list = c === '♥' ? favIds() : ITEMS.filter(function (it) { return it.c === c; });
+      var b = document.createElement('button');
+      b.className = 'tab' + (c === bookTab ? ' on' : '');
+      b.textContent = (c === '♥' ? '♥ 좋아요' : c) + ' ' + list.length;
+      b.onclick = function () { bookTab = c; renderBook(); };
+      tabs.appendChild(b);
+    });
+    var items = bookTab === '♥' ? favIds().sort(function (a, b) { return a - b; }).map(function (id) { return BY_ID[id]; })
+      : ITEMS.filter(function (it) { return it.c === bookTab; });
+    $('book-hint').textContent = bookTab === '♥' ? (items.length ? '' : '카드를 열어 ♥를 누르면 여기에 모여요.') : '만난 표현을 누르면 카드가 열려요. 씨앗은 아직 안 만난 표현이에요.';
+    var box = $('book');
+    box.innerHTML = '';
+    items.forEach(function (it) {
+      var met = isMet(it.id), b = document.createElement('button');
+      b.className = 'bk' + (met ? '' : ' lock');
+      if (met) {
+        b.innerHTML = picOf(it.id) + '<span></span>' + (S.fav[it.id] > 0 ? '<em>♥</em>' : '');
+        b.querySelector('span').textContent = it.a;
+        b.onclick = function () { openCard(it.id); };
+      } else {
+        b.innerHTML = Art.seedSVG() + '<span>미션 ' + missionOf(it.id) + '</span>';
+        b.setAttribute('aria-label', '아직 안 만난 표현, 미션 ' + missionOf(it.id));
+        b.onclick = function () { toast(MISSIONS[missionOf(it.id) - 1].name + '에서 만나요'); };
+      }
+      box.appendChild(b);
+    });
+  }
+  function openCard(id) {
+    var it = BY_ID[id];
+    $('c-pic').innerHTML = picOf(id);
+    $('c-cat').textContent = it.c + ' · ' + MISSIONS[missionOf(id) - 1].name;
+    $('c-word').textContent = it.a;
+    setListen($('c-listen'), it.a);
+    $('c-q').textContent = it.q;
+    $('c-d').textContent = it.d;
+    labeled($('c-ex'), '예문', it.e);
+    function drawFav() { $('c-fav').textContent = S.fav[id] > 0 ? '♥ 좋아하는 표현이에요' : '♡ 좋아하는 표현으로'; $('c-fav').classList.toggle('faved', S.fav[id] > 0); }
+    drawFav();
+    $('c-fav').onclick = function () { S.fav[id] = S.fav[id] > 0 ? -now() : now(); touch(); drawFav(); };
+    $('c-close').onclick = function () { $('cardm').classList.add('hidden'); if (view === 'book') renderBook(); };
+    $('cardm').classList.remove('hidden');
+    $('cardm').firstElementChild.scrollTop = 0;
   }
 
   // 꽃잎 몇 장이 위에서 흩날립니다(2초쯤). "움직임 줄이기"를 켠 기기에서는 하지 않습니다.
@@ -499,7 +638,7 @@
   }
 
   // ═══════════ 서버와 맞추기 ═══════════
-  var SYNC = null, syncOff = false, syncP = null, syncT = 0, syncing = false, syncedAt = 0, syncTries = 0;
+  var SYNC = null, syncOff = false, syncP = null, syncT = 0, syncing = false, syncedAt = 0, syncTries = 0, legacy = false;
 
   function startSync() {
     var cfg = window.FIREBASE_CONFIG;
@@ -539,14 +678,16 @@
   function syncNow() {
     if (syncOff || !S || !SYNC || syncing) return;
     syncing = true;
-    var key = S.key, rev0 = rev, me = S;
+    var key = S.key, rev0 = rev, me = S, merged = null;
     SYNC.sync(key, function (remote) {
-      var mg = merge(S && S.key === key ? S : me, clean(remote, me.nick, key));
-      return { v: 2, nick: mg.nick, m: mg.m, w: mg.w, miss: mg.miss, prog: mg.prog, cel: mg.cel, at: mg.at };
-    }).then(function (written) {
+      var mg = merged = merge(S && S.key === key ? S : me, clean(remote, me.nick, key));
+      var d = { v: 2, nick: mg.nick, m: mg.m, w: mg.w, miss: mg.miss, prog: mg.prog, cel: mg.cel, at: mg.at };
+      if (!legacy) { d.seen = mg.seen; d.fav = mg.fav; }
+      return d;
+    }).then(function () {
       syncing = false;
       if (!S || S.key !== key) return;
-      var st = merge(S, clean(written, S.nick, S.key));
+      var st = merge(S, merged);
       st.dirty = rev !== rev0;
       // 지금 풀고 있는 판은 이 기기 것이 맞습니다.
       if (play && play.kind === 'mission' && !play.closed && answered(play.p) > 0) st.prog[play.n] = play.p;
@@ -555,8 +696,10 @@
       syncedAt = now();
       if (view === 'garden') { renderGarden(); celebrate(); }
       if (S.dirty) scheduleSync(20000);
-    }).catch(function () {
+    }).catch(function (e) {
       syncing = false;
+      // 새 보안 규칙(v2.1)을 아직 게시하지 않았으면 새 칸을 빼고 예전 모양으로 한 번 더 보냅니다.
+      if (e && e.code === 'permission-denied' && !legacy) { legacy = true; syncNow(); return; }
       scheduleSync(45000);
     });
   }
@@ -566,6 +709,7 @@
     var fs = 1;
     try { fs = +localStorage.getItem(LS_FS) || 1; } catch (e) {}
     Array.prototype.forEach.call($('fs-pick').children, function (b) { b.classList.toggle('on', +b.dataset.fs === fs); });
+    drawSnd();
     $('set-me').classList.toggle('hidden', !S);
     $('set-switch').classList.toggle('hidden', !S);
     if (S) {
@@ -576,6 +720,9 @@
     }
     $('ver').textContent = /^_/.test(window.APP_V || '_') ? '미리보기' : window.APP_V;
     $('set').classList.remove('hidden');
+  }
+  function drawSnd() {
+    Array.prototype.forEach.call($('snd-pick').children, function (b) { b.classList.toggle('on', (b.dataset.snd === '1') === Snd.isOn()); });
   }
   function setFs(fs) {
     document.documentElement.className = fs > 1 ? 'fs' + fs : '';
@@ -588,8 +735,8 @@
   function boot() {
     ['ic-home-1', 'ic-home-2'].forEach(function (id) { $(id).outerHTML = Art.ICON.home; });
     ['ic-gear-1', 'ic-gear-2'].forEach(function (id) { $(id).outerHTML = Art.ICON.gear; });
-    $('ic-back').outerHTML = Art.ICON.back;
-    $('ic-flower').outerHTML = Art.ICON.flower;
+    ['ic-back', 'ic-back2'].forEach(function (id) { $(id).outerHTML = Art.ICON.back; });
+    ['ic-flower', 'ic-flower2', 'ic-flower3'].forEach(function (id) { $(id).outerHTML = Art.ICON.flower; });
     $('hub-1').href = $('hub-2').href = window.HUB_URL;
     $('hero-art').innerHTML = Art.friendSVG('tulip', 2) + Art.friendSVG('sun', 2, 'happy') + Art.friendSVG('cherry', 2);
     $('g-rainbow').innerHTML = Art.rainbowSVG();
@@ -603,6 +750,22 @@
     $('in-pin').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 4); });
 
     $('btn-review').onclick = startReview;
+    $('btn-book').onclick = showBook;
+    $('book-garden').onclick = showGarden;
+    $('meet-garden').onclick = showGarden;
+    $('meet-prev').onclick = function () { meetGo(-1); };
+    $('meet-next').onclick = function () { meetGo(1); };
+    $('meet-skip').onclick = function () { if (meet) startMission(meet.n); };
+    // 만나기 카드는 옆으로 밀어서도 넘깁니다.
+    var sx = null, sy = 0;
+    $('mcard').addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    $('mcard').addEventListener('touchend', function (e) {
+      if (sx == null) return;
+      var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      sx = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) meetGo(dx < 0 ? 1 : -1);
+    }, { passive: true });
+    $('snd-pick').onclick = function (e) { var b = e.target.closest('button'); if (b) { Snd.set(b.dataset.snd === '1'); drawSnd(); if (Snd.isOn()) Snd.good(); } };
     $('btn-prev').onclick = prev;
     $('btn-next').onclick = next;
     $('btn-garden').onclick = showGarden;
@@ -630,7 +793,7 @@
   }
 
   // 시험할 때 들여다보는 창구(화면에는 쓰이지 않음)
-  window.__idiom = { merge: merge, clean: clean, newState: newState, makeOpts: makeOpts, state: function () { return S; } };
+  window.__idiom = { merge: merge, clean: clean, newState: newState, makeOpts: makeOpts, makeKinds: makeKinds, state: function () { return S; } };
 
   boot();
 })();
